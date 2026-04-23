@@ -6,6 +6,8 @@ Nebulux visualizes an organic, ever-evolving nebula-like effect: thousands of lu
 
 > Built entirely by **vibe coding** over the course of 4 days, during one-hour train commutes in each direction, using local LLMs (Claude Code, later pi.dev) to write every line. No human wrote or even reviewed a single line of code.
 
+![Nebulux in action](screenshot.png)
+
 ## Quick Start
 
 ```bash

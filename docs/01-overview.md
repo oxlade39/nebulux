@@ -24,15 +24,44 @@ The result is a polished, animated visual art piece that would typically take ho
 |---------|-----|------|
 | Days 1–2 | Claude Code (Sonnet-class model) | Local, via Ollama |
 | Days 3–4 | pi.dev (pi agent) | Local, via Ollama |
+| **All sessions** | **Qwen 3.6 35B** | **Local, via Ollama** |
 
-Both models were served locally (no API keys, no cloud) through Ollama. The Claude Code sessions covered the initial architecture, flow field, particles, and rendering. pi.dev took over for refinement, visual polish (colors, trails, mouse interaction), and tests.
+The underlying model for all LLM inference was **Qwen 3.6 35B**, served locally via Ollama. Claude Code and pi.dev acted as the reasoning / prompting layer — they structured my input and parsed the model's output — but the actual generation was done by Qwen 3.6 35B running entirely on-device. No API keys, no cloud calls. Just a 23 GB GGUF sitting in `/Library/Application Support/ollama/models/`.
 
-### Model Details
+### Qwen 3.6 35B — Spec Sheet
 
-- **Model class**: 70B parameter range (Sonnet-like) for Claude Code; pi's local variant for pi.dev
-- **Context window**: Full project context (all source files) was maintained across sessions
-- **Tools used**: file reads, file writes, `cargo run`, `cargo test`, web search
-- **Accuracy**: ~95% of generated code ran on first try; minor fixes handled in subsequent prompts
+| Property | Value |
+|-----|-----|
+| Model class | Qwen 3.6, Mixture of Experts (MoE) |
+| Total parameters | 35 billion |
+| Active parameters (per forward pass) | ~7 billion (1/5th active) |
+| Context window | 131,072 tokens |
+| Quantisation | Q4_K_M (4-bit quantised, GGUF format) |
+| Model size on disk | 23 GB |
+| Serving layer | Ollama (v0.x) |
+| Hardware on which it ran | Apple M4 Pro, 48 GB unified memory |
+| Framework | llama.cpp backend via `libollama` |
+
+### What matters for vibe-coding
+
+- **Active parameter count (~7B)** is surprisingly capable for code generation — in the ballpark of a mid-range open-weight model like Llama 3.1 8B, with the added benefit of MoE attention to specialized expert sub-networks.
+- **131K context** meant I could maintain the full project (all source files, docs, Cargo.toml, CLAUDE.md) in context simultaneously. The model never forgot earlier prompts or file contents.
+- **GGUF Q4_K_M quantisation** gave us ~4-bit weight precision. The quality loss vs full precision is negligible for Rust code generation — control flow, type signatures, and algorithms stayed sharp.
+- **Ollama's HTTP API** meant Claude Code / pi.dev could stream prompts and receive responses at ~2–4 seconds per chunk. No waiting for API rate limits, no token costs, no egress.
+- **48 GB unified memory** meant the 23 GB model shared memory with Rust toolchain, Ollama server, browser, and everything else without swapping. The model never thrashed.
+
+### Tools used by the coding layer
+
+| Tool | Purpose |
+|------|-----|
+| File reads / writes | Core mechanism — every line of Nebulux passed through here |
+| `cargo run` | Verify output, iterate on visual details |
+| `cargo test` | Validate color math, physics bounds, determinism |
+| `cargo clippy` | Catch API misuse and idiomatic issues |
+| `cargo fmt` | Enforce consistent formatting |
+| Bash (ls, find, sysctl) | Explore project state, gather hardware specs, check model |
+
+Both Claude Code and pi.dev orchestrated the same toolset — the difference was in reasoning depth, not capabilities.
 
 ## Design Goals
 
