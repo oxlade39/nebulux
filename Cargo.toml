@@ -1,0 +1,11 @@
+[package]
+name = "nebulux"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+eframe = "0.29"
+egui = "0.29"
+noise = "0.9"
+rand = "0.8"
+
